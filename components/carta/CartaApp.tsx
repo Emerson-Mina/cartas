@@ -6,7 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Efectos from '@/components/Efectos'
 import Splash, { LogoPartido } from '@/components/Splash'
 import { guardarPedido, useAbierto, useCartaGuardada, usePedido } from '@/lib/store'
-import { LOGO_SELUPIN, type Categoria, type Plato } from '@/lib/datos'
+import { Bike, CreditCard, MapPin, Star, UtensilsCrossed } from 'lucide-react'
+import { LOGO_SELUPIN, type Carta, type Categoria, type Plato } from '@/lib/datos'
+import { IconoCategoria } from '@/lib/iconos'
 import { claseEtiqueta, estaAbierto, horaBonita, pesos, sinTildes, soloDigitos } from '@/lib/formato'
 
 /* ---------- Tipos del pedido ---------- */
@@ -35,8 +37,11 @@ function volar(desde: HTMLImageElement | null) {
   ], { duration: 750, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = () => c.remove()
 }
 
-export default function CartaApp({ preview = false }: { preview?: boolean }) {
-  const carta = useCartaGuardada()
+/* Sin `carta`, muestra la guardada en el navegador (demo y vista previa del panel).
+   Con `carta`, muestra la que viene de Supabase (página /c/[slug]). */
+export default function CartaApp({ preview = false, carta: cartaDB }: { preview?: boolean; carta?: Carta }) {
+  const guardada = useCartaGuardada()
+  const carta = cartaDB ?? guardada
   const n = carta.negocio
   const logo = n.logo || LOGO_SELUPIN
   const whatsapp = soloDigitos(n.whatsapp)
@@ -164,9 +169,9 @@ export default function CartaApp({ preview = false }: { preview?: boolean }) {
   }
 
   const chips = [
-    ...(Number(n.domicilio) || n.tiempo ? [`🛵 Domicilio ${n.tiempo || ''}`] : []),
-    '📍 Recoge en el local',
-    ...(n.pagos ? [`💳 ${n.pagos}`] : []),
+    ...(Number(n.domicilio) || n.tiempo ? [{ Icono: Bike, txt: `Domicilio ${n.tiempo || ''}`.trim() }] : []),
+    { Icono: MapPin, txt: 'Recoge en el local' },
+    ...(n.pagos ? [{ Icono: CreditCard, txt: n.pagos }] : []),
   ]
 
   useEffect(() => { document.title = `Carta ${n.nombre}` }, [n.nombre])
@@ -201,7 +206,7 @@ export default function CartaApp({ preview = false }: { preview?: boolean }) {
             <div className="hero-logo" aria-hidden="true"><LogoPartido src={logo} /></div>
             <h1 className="hero-title"><span className="line">{n.titulo1}</span><span className="line"><em>{n.titulo2}</em></span></h1>
             <p className="hero-sub">{n.texto}</p>
-            <ul className="hero-info">{chips.map((c) => <li key={c}>{c}</li>)}</ul>
+            <ul className="hero-info">{chips.map(({ Icono, txt }) => <li key={txt}><Icono className="ico" aria-hidden="true" />{txt}</li>)}</ul>
             <div className="hero-cta">
               <a className="btn" href="#carta">Ver la carta</a>
               {mostrarCombo && <a className="btn btn-ghost" href="#combo">Arma tu combo →</a>}
@@ -220,7 +225,7 @@ export default function CartaApp({ preview = false }: { preview?: boolean }) {
         {destacado && !nq && (
           <section className="destacado">
             <article className="dest-card item" data-reveal>
-              <div className="dest-img">{destacado.img ? <img src={destacado.img} alt={destacado.nombre} loading="lazy" decoding="async" /> : <div className="sin-foto">🍽</div>}</div>
+              <div className="dest-img">{destacado.img ? <img src={destacado.img} alt={destacado.nombre} loading="lazy" decoding="async" /> : <div className="sin-foto"><UtensilsCrossed aria-hidden="true" /></div>}</div>
               <div className="dest-copy">
                 <p className="eyebrow">El más pedido de la semana</p>
                 <h2>{destacado.nombre}</h2>
@@ -242,8 +247,8 @@ export default function CartaApp({ preview = false }: { preview?: boolean }) {
             <input type="search" placeholder="Busca: alitas, queso, malteada…" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
           <nav className="tabs" aria-label="Categorías" ref={tabsRef}>
-            {cats.map((c, i) => <a key={c.id} href={`#${c.id}`} className={(tabActiva ? tabActiva === c.id : i === 0) ? 'is-active' : ''}>{c.emoji ? `${c.emoji} ` : ''}{c.nombre}</a>)}
-            {comboOn && <a href="#combo" className={tabActiva === 'combo' ? 'is-active' : ''}>⭐ Combos</a>}
+            {cats.map((c, i) => <a key={c.id} href={`#${c.id}`} className={(tabActiva ? tabActiva === c.id : i === 0) ? 'is-active' : ''}><IconoCategoria clave={c.icono} className="ico" />{c.nombre}</a>)}
+            {comboOn && <a href="#combo" className={tabActiva === 'combo' ? 'is-active' : ''}><Star className="ico" aria-hidden="true" />Combos</a>}
           </nav>
         </div>
         {!hayResultados && <p className="sin-resultados">No encontramos eso en la carta. Prueba con otra palabra.</p>}
@@ -264,7 +269,7 @@ export default function CartaApp({ preview = false }: { preview?: boolean }) {
                     onClick={() => abrirPlato(p)}
                     onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirPlato(p) } }}>
                     <div className="card-img">
-                      {p.img ? <img src={p.img} alt={p.nombre} loading="lazy" decoding="async" /> : <div className="sin-foto" aria-hidden="true">🍽</div>}
+                      {p.img ? <img src={p.img} alt={p.nombre} loading="lazy" decoding="async" /> : <div className="sin-foto" aria-hidden="true"><UtensilsCrossed /></div>}
                       {p.etiqueta && <span className={`badge ${claseEtiqueta(p.etiqueta)}`}>{p.etiqueta}</span>}
                     </div>
                     <div className="card-body">
@@ -375,7 +380,7 @@ export default function CartaApp({ preview = false }: { preview?: boolean }) {
               <ul className="lineas">
                 {pedido.map((l, i) => (
                   <li className="linea" key={l.key}>
-                    {l.img ? <img src={l.img} alt="" width={56} height={56} /> : <span className="sin-foto mini">🍽</span>}
+                    {l.img ? <img src={l.img} alt="" width={56} height={56} /> : <span className="sin-foto mini" aria-hidden="true"><UtensilsCrossed /></span>}
                     <div><h3>{l.name}</h3>{l.nota && <p className="nota-linea">{l.nota}</p>}<p className="precio">{pesos(l.price * l.qty)}</p></div>
                     <div className="qty">
                       <button type="button" aria-label="Quitar uno" onClick={() => cambiarQty(i, -1)}>−</button>
@@ -388,7 +393,7 @@ export default function CartaApp({ preview = false }: { preview?: boolean }) {
               <form className="checkout" noValidate onSubmit={enviar}>
                 <div className="pills">
                   {['Domicilio', 'Recoger en el local'].map((v) => (
-                    <label className="pill" key={v}><input type="radio" name="entrega" checked={entrega === v} onChange={() => setEntrega(v)} /><span>{v === 'Domicilio' ? '🛵 Domicilio' : '📍 Recoger'}</span></label>
+                    <label className="pill" key={v}><input type="radio" name="entrega" checked={entrega === v} onChange={() => setEntrega(v)} /><span>{v === 'Domicilio' ? <><Bike className="ico" aria-hidden="true" />Domicilio</> : <><MapPin className="ico" aria-hidden="true" />Recoger</>}</span></label>
                   ))}
                 </div>
                 <label className="campo"><span>Tu nombre</span><input name="nombre" autoComplete="name" value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>

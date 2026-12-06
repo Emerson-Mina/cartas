@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import { Bike, Check } from 'lucide-react'
 
 /* Celular de la portada con la carta de ejemplo; se inclina un poco con el puntero */
 export default function TelefonoTilt() {
@@ -19,9 +20,9 @@ export default function TelefonoTilt() {
         <span className="telefono-isla" />
         <iframe src="/carta?preview=1" title="Carta de ejemplo" tabIndex={-1} loading="lazy" />
       </div>
-      <span className="l-flota f1">🛵 Pedido nuevo · $45.800</span>
-      <span className="l-flota f2">✓ Precio actualizado</span>
-      <span className="l-flota f3">🟢 Abierto ahora</span>
+      <span className="l-flota f1"><Bike className="ico" />Pedido nuevo · $45.800</span>
+      <span className="l-flota f2"><Check className="ico" />Precio actualizado</span>
+      <span className="l-flota f3"><span className="punto-verde" />Abierto ahora</span>
     </div>
   )
 }

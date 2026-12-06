@@ -16,7 +16,7 @@ export interface Plato {
 export interface Categoria {
   id: string
   nombre: string
-  emoji: string
+  icono: string   // clave de ICONOS en lib/iconos.tsx
   combo: RolCombo
   descripcion: string
   items: Plato[]
@@ -91,7 +91,7 @@ export const CARTA_DEMO: Carta = {
   combo: { activo: true, descuento: 15 },
   categorias: [
     {
-      id: 'hamburguesas', nombre: 'Hamburguesas', emoji: '🍔', combo: 'plato',
+      id: 'hamburguesas', nombre: 'Hamburguesas', icono: 'hamburguesa', combo: 'plato',
       descripcion: 'Carne de res de 120 g a la plancha y pan brioche. Todas vienen con papas a la francesa.',
       items: [
         p('clasica', 'Clásica', 'Carne, queso, lechuga, tomate y salsa de la casa.', 18900, 'hamburguesa-clasica'),
@@ -101,7 +101,7 @@ export const CARTA_DEMO: Carta = {
       ],
     },
     {
-      id: 'perros', nombre: 'Perros', emoji: '🌭', combo: 'plato',
+      id: 'perros', nombre: 'Perros', icono: 'perro', combo: 'plato',
       descripcion: 'Salchicha americana en pan suave, con papita triturada encima.',
       items: [
         p('perro', 'Sencillo', 'Salchicha, queso rallado, cebolla, salsas y papita triturada.', 12900, 'perro-sencillo'),
@@ -109,7 +109,7 @@ export const CARTA_DEMO: Carta = {
       ],
     },
     {
-      id: 'papas', nombre: 'Papas', emoji: '🍟', combo: 'lado',
+      id: 'papas', nombre: 'Papas', icono: 'papas', combo: 'lado',
       descripcion: 'Papa a la francesa recién frita, para compartir o no.',
       items: [
         p('salchipapa', 'Salchipapa de la casa', 'Papas, salchicha en salsa de la casa, queso gratinado y tocineta.', 19900, 'salchipapa', 'Para 2'),
@@ -117,12 +117,12 @@ export const CARTA_DEMO: Carta = {
       ],
     },
     {
-      id: 'alitas', nombre: 'Alitas', emoji: '🍗', combo: 'lado',
+      id: 'alitas', nombre: 'Alitas', icono: 'pollo', combo: 'lado',
       descripcion: 'Ocho alitas con palitos de zanahoria y apio. Escribe la salsa en la nota.',
       items: [p('alitas', 'Alitas x8', 'BBQ, miel mostaza o búfalo picante.', 23900, 'alitas', 'Picante')],
     },
     {
-      id: 'bebidas', nombre: 'Bebidas', emoji: '🥤', combo: 'bebida', descripcion: 'Bien frías.',
+      id: 'bebidas', nombre: 'Bebidas', icono: 'bebida', combo: 'bebida', descripcion: 'Bien frías.',
       items: [
         p('gaseosa', 'Gaseosa 400 ml', 'Cola, naranja, uva o limón.', 5000, 'gaseosa'),
         p('limonada', 'Limonada natural', 'Limón recién exprimido, con hielo.', 7900, 'limonada'),
@@ -130,7 +130,7 @@ export const CARTA_DEMO: Carta = {
       ],
     },
     {
-      id: 'postres', nombre: 'Postres', emoji: '🍫', combo: '', descripcion: 'Para cerrar.',
+      id: 'postres', nombre: 'Postres', icono: 'postre', combo: '', descripcion: 'Para cerrar.',
       items: [p('brownie', 'Brownie con helado', 'Brownie tibio, bola de vainilla y salsa de chocolate.', 11900, 'brownie')],
     },
   ],

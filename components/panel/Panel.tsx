@@ -9,6 +9,8 @@ import { CARTA_DEMO, LOGO_SELUPIN, PLANES, type Carta, type Categoria, type Nego
 import { pedirFoto } from '@/lib/fotos'
 import { qrPNG, qrSVG } from '@/lib/qr'
 import { nuevoId, pesos, slug, soloDigitos } from '@/lib/formato'
+import { salir } from '@/app/(auth)/acciones'
+import SelectorIcono from './SelectorIcono'
 
 type Pestana = 'negocio' | 'carta' | 'contacto' | 'extras' | 'compartir'
 const PESTANAS: [Pestana, string][] = [
@@ -22,7 +24,9 @@ const mover = <T,>(arr: T[], i: number, d: number) => {
   const c = arr.slice(); [c[i], c[j]] = [c[j], c[i]]; return c
 }
 
-export default function Panel({ planId = 'pro' }: { planId?: string }) {
+export interface Cuenta { correo: string; slug: string; nombre: string }
+
+export default function Panel({ planId = 'pro', cuenta }: { planId?: string; cuenta?: Cuenta }) {
   /* El panel solo se pinta en el navegador (ssr: false), así que puede leer el guardado al iniciar */
   const [carta, setCarta] = useState<Carta>(leerCarta)
   const [estado, setEstado] = useState(() => ({ txt: esPropia() ? 'Tus cambios están guardados en este navegador' : 'Editando la carta de ejemplo', mal: false }))
@@ -141,6 +145,11 @@ export default function Panel({ planId = 'pro' }: { planId?: string }) {
         <div className="p-top-acc">
           <button className="btn btn-ghost btn-sm p-solo-movil" type="button" onClick={() => setVerPreview((v) => !v)}>{verPreview ? 'Editar' : 'Vista previa'}</button>
           <a className="btn btn-sm" href="/carta" target="_blank" rel="noopener noreferrer">Ver mi carta ↗</a>
+          {cuenta && (
+            <form action={salir}>
+              <button className="btn btn-ghost btn-sm" type="submit" title={cuenta.correo}>Salir</button>
+            </form>
+          )}
         </div>
       </header>
 
@@ -214,7 +223,7 @@ export default function Panel({ planId = 'pro' }: { planId?: string }) {
               {carta.categorias.map((c, ci) => (
                 <section className="p-cat" key={c.id}>
                   <header className="p-cat-head">
-                    <input className="p-in p-emoji" value={c.emoji} maxLength={4} aria-label="Emoji de la categoría" onChange={(e) => setCat(ci, { emoji: e.target.value })} />
+                    <SelectorIcono valor={c.icono} onCambio={(icono) => setCat(ci, { icono })} />
                     <input className="p-in p-cat-nombre" data-nuevo={c.id} value={c.nombre} placeholder="Nombre de la categoría" aria-label="Nombre de la categoría" onChange={(e) => setCat(ci, { nombre: e.target.value })} />
                     <span className="p-cuenta">{c.items.length} {c.items.length === 1 ? 'plato' : 'platos'}</span>
                     <div className="p-mover">
@@ -273,7 +282,7 @@ export default function Panel({ planId = 'pro' }: { planId?: string }) {
               ))}
               <button type="button" className="p-add p-add-cat" onClick={() => {
                 const id = nuevoId('cat'); ultimoNuevo.current = id
-                setCats((cs) => [...cs, { id, nombre: 'Nueva categoría', emoji: '🍽', combo: '', descripcion: '', items: [] }])
+                setCats((cs) => [...cs, { id, nombre: 'Nueva categoría', icono: 'plato', combo: '', descripcion: '', items: [] }])
               }}>＋ Agregar categoría</button>
             </section>
           )}

@@ -1,141 +1,177 @@
 # Selupin Cartas: estado y pendientes
 
-Última actualización: 2026-11-23
+Última actualización: 2026-11-27
 
 ## La idea
 
 Selupin es una plataforma de **cartas digitales para negocios de comida** (restaurantes, comidas rápidas, pizzerías…):
 
 1. El negocio ve los **planes** en la landing y se registra.
-2. Entra con **login** a su **panel** y carga todo: platos, fotos, precios, horario, ubicación y WhatsApp.
-3. Cada negocio tiene **su propia página pública**, por ejemplo `selupin.co/c/la-esquina-burger`.
+2. Entra con **login** a su **panel** y carga todo: platos, fotos, precios, horario, ubicación, WhatsApp y redes.
+3. Cada negocio tiene **su propia página pública**: `/c/{slug}`, por ejemplo `/c/el-punto-de-cecy`.
 4. El cliente ve la carta, arma su pedido y lo envía por **WhatsApp** al negocio.
+5. El **superadmin** (Frank Mina, CEO) ve todos los usuarios y todas las cartas.
 
 ---
 
 ## Lo que ya está hecho
 
-### Carpetas
+### Tecnología
 
-| Carpeta | Qué es | Estado |
+- **Next.js 16.4.6** (App Router, Turbopack), **React 19**, **TypeScript**. CSS propio en `app/globals.css`, sin Tailwind.
+- **Supabase** (`@supabase/ssr`) para login, base de datos y fotos.
+- **Iconos:** `lucide-react` 1.72.0. No se usan emojis en la interfaz.
+- Fuente Lato. Colores de marca: negro `#08090d` y azul `#0141FC`.
+- `tsc` y ESLint pasan sin errores.
+
+### Supabase
+
+Proyecto `mqzjtlbssewhnfkgsvqp` (conectado por MCP como `supabase-cartas`).
+
+`.env.local` tiene solo claves públicas: `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. **Nunca** la `service_role` ni la `sb_secret_`.
+
+Migraciones aplicadas (en `supabase/migrations/`):
+
+| Archivo | Qué hace |
+|---|---|
+| `20261126000000_cartas_inicial.sql` | Tablas `negocios`, `categorias`, `platos`, `combos`; RLS; bucket de fotos `cartas`; al registrarse se crea el negocio |
+| `20261126010000_roles_y_redes.sql` | Tabla `perfiles` con roles; reglas para admin; redes sociales en `negocios`; protección de plan y dueño |
+| `20261127000000_categorias_icono.sql` | La columna `emoji` de `categorias` pasa a `icono` (clave de icono, no emoji) |
+
+#### Tablas
+
+- **`perfiles`**: un registro por usuario. `rol` es `superadmin`, `admin` o `dueno`; además `correo`, `nombre` y `activo`.
+- **`negocios`**: dueño (`owner`), `slug` único, nombre, tipo, logo, portada, textos, WhatsApp, teléfono, dirección, ciudad, mapa, horario, domicilio, pagos, **redes** (`instagram`, `facebook`, `tiktok`, `web`), `plan` y `publicado`.
+- **`categorias`**: nombre, `icono`, descripción, rol en el combo y orden.
+- **`platos`**: nombre, descripción, precio, foto, etiqueta, activo, destacado y orden.
+- **`combos`**: uno por negocio. Se crea solo al crear el negocio.
+
+#### Roles y permisos (RLS)
+
+| Rol | Qué puede hacer |
+|---|---|
+| `superadmin` | Todo. Ve y edita todos los negocios, crea negocios, cambia plan y dueño, y cambia roles con `cambiar_rol()` |
+| `admin` | Igual que el superadmin, pero **no** cambia roles |
+| `dueno` | Solo ve y edita su negocio: carta, precios, ubicación, teléfono y redes. No puede cambiar su plan ni su dueño |
+| Público | Solo lee negocios con `publicado = true` |
+
+- **Fotos:** bucket público `cartas`, con una carpeta por negocio (`{negocio_id}/archivo.webp`), máximo 2 MB, en webp, png o jpeg. Solo el dueño o un admin suben, cambian o borran.
+- **Registro:** al registrarse se crea el perfil (rol `dueno`) y su negocio. Las cuentas internas con `app_meta_data.sin_negocio = true` no crean negocio.
+- **Asesor de seguridad:** marca como aviso que `es_dueno`, `es_visible`, `es_admin` y `slug_disponible` se pueden llamar por la API. Es intencional, porque las usan las reglas y el registro, y solo devuelven sí o no.
+
+#### Usuarios creados
+
+| Nombre | Correo | Rol |
 |---|---|---|
-| `~/selupin-carta-next` | **Versión principal**, en Next.js | Funciona como demo |
-| `~/selupin-carta` | Versión anterior en HTML/CSS/JS puro | Se deja de referencia |
-| `~/referencias/auntoque` | Copia de auntoque.club, solo para inspirarse | No copiar código de ahí |
+| Frank Mina | emersonminamina2001@gmail.com | superadmin |
 
-Las dos carpetas de proyecto tienen su propio repositorio git local, sin subir a ningún remoto.
+La contraseña no se guarda en el repositorio.
 
-### Tecnología (`~/selupin-carta-next`)
+#### Cartas cargadas (de las fotos del menú impreso)
 
-- **Next.js 16.4.6** con App Router, **React 19** y **TypeScript**. No usa Tailwind: el CSS propio está en `app/globals.css`.
-- Fuente: **solo Lato**, servida con `next/font` (lo pidió el usuario).
-- Colores de marca: negro `#08090d` y azul del logo `#0141FC`.
-- QR: paquete `qrcode-generator` 1.4.4.
-- `tsc`, ESLint y `next build` pasan sin errores, y `npm audit` da 0 vulnerabilidades.
+Están en `supabase/seeds/cecy.sql`, a nombre del superadmin, **sin publicar** y con **precio 0**.
+
+| Negocio | Enlace | Categorías | Platos |
+|---|---|---|---|
+| El Punto De Cecy | `/c/el-punto-de-cecy` | Hamburguesas, Perros calientes, Salchipapas, Mazorcadas, Patacona | 15 |
+| El Rinconcito Cecy | `/c/el-rinconcito-cecy` | Platos fuertes, Caldos, Bebidas | 23 |
+
+"Medio" y "Completo" se cargaron como platos separados, para que cada uno tenga su precio: Lomo de cerdo, Salvajada y Costilla BBQ.
 
 ### Rutas
 
-| Ruta | Qué hace |
-|---|---|
-| `/` | Landing: celular con una carta de ejemplo en vivo, "Cómo funciona", "Qué puedes cambiar", **planes**, preguntas frecuentes |
-| `/panel` | Panel del negocio con 5 pestañas y vista previa en vivo (detalle abajo) |
-| `/carta` | Carta pública: destacado, buscador, categorías, modal del plato, "Arma tu combo", pedido y envío por WhatsApp |
-| `/carta?preview=1` | La misma carta, sin splash ni enlaces, para la vista previa del panel |
-
-Las pestañas del panel son:
-
-- **Negocio:** nombre, tipo, logo, portada y textos.
-- **Platos y precios:** categorías y platos con foto, precio, descripción, etiqueta, agotado, destacado y orden.
-- **Horario y ubicación:** días, horas, dirección, mapa, WhatsApp, domicilio y formas de pago.
-- **Combo y respaldo:** combo con descuento y copia en JSON.
-- **Compartir y QR:** enlace, QR descargable en PNG y hoja imprimible para mesas.
+| Ruta | Qué hace | Acceso |
+|---|---|---|
+| `/` | Landing con planes; enlace **Iniciar sesión** arriba | Público |
+| `/registro`, `/ingresar` | Login con Supabase (correo y contraseña) | Público |
+| `/admin` | **Superadmin y admin:** tabla de todos los negocios (dueño, plan, platos, estado, enlace "Ver carta") y de todos los usuarios (rol, negocios) | Solo admin |
+| `/panel` | Panel del negocio. Si eres admin, te manda a `/admin` | Con sesión |
+| `/c/[slug]` | Carta del negocio leída de Supabase. Si es un borrador, la ven solo el dueño y los admin, con un aviso amarillo; el resto recibe 404 | Público o dueño |
+| `/carta` | Carta de ejemplo (demo, guardada en el navegador) | Público |
 
 ### Archivos clave
 
-- `lib/datos.ts`: tipos (`Carta`, `Negocio`, `Categoria`, `Plato`, `Plan`), la carta de ejemplo y los **planes**.
-- `lib/store.ts`: guardado en `localStorage` con `useSyncExternalStore` (carta y pedido).
-- `lib/qr.ts`: SVG y PNG del QR. **Los módulos redondos no se leían**, por eso son cuadrados de borde suave (comprobado con un lector de QR).
-- `lib/fotos.ts`: reduce las fotos y las pasa a WebP antes de guardarlas.
-- `components/carta/CartaApp.tsx`: la carta pública.
-- `components/panel/Panel.tsx`: el panel, que solo se pinta en el navegador (`ssr: false`).
+- `lib/supabase/server.ts`: cliente de Supabase para el servidor.
+- `proxy.ts`: renueva la sesión y protege `/panel` y `/admin`.
+- `lib/cartas-db.ts`: lee una carta de Supabase y la pasa al formato `Carta`.
+- `lib/iconos.tsx`: lista de iconos de categoría (`hamburguesa`, `perro`, `papas`, `mazorca`, `platano`, `sopa`, `bebida`…) e `IconoCategoria`.
+- `components/panel/SelectorIcono.tsx`: botón del panel para elegir el icono de la categoría.
+- `components/carta/CartaApp.tsx`: la carta pública. Recibe `carta` (de Supabase) o usa la del navegador.
+- `app/admin/page.tsx`: vista del superadmin.
 
-### Planes propuestos (en `lib/datos.ts`)
+### Arreglos de esta sesión
 
-| Plan | Precio | Incluye |
-|---|---|---|
-| Básico | $29.900/mes | Hasta 30 platos, QR, pedidos por WhatsApp |
-| Pro (destacado) | $59.900/mes | Platos ilimitados, combos, destacado, buscador, logo propio |
-| Negocio | $99.900/mes | Hasta 3 sedes, dominio propio, QR por mesa |
-
-Todos con 14 días gratis. Son una propuesta mía: hay que confirmarlos.
-
-### Límite actual
-
-Hoy **todo se guarda en el navegador** (`localStorage`). No hay login real, la carta solo la ve quien la editó y caben unas 40 a 50 fotos (unos 5 MB).
+- **Faltaba la clave pública** de Supabase en `.env.local`, y la app fallaba con "Your project's URL and Key are required".
+- **Partes de la página se veían vacías.** En desarrollo, React ejecuta dos veces el efecto de animación (`components/Efectos.tsx`), y los platos quedaban ocultos.
+- **Emojis cambiados por iconos** en la carta, el panel, la landing y el celular de la portada.
 
 ---
 
-## Pendiente
+## Lo que falta
 
-### 1. Decidir dónde va la base de datos ⚠️ (bloquea todo lo demás)
+### 1. Panel conectado a Supabase ⚠️ (lo más importante)
 
-Se intentó crear el proyecto de Supabase **"Selupin Cartas"** (organización "Emerson-Mina's Org", región `us-east-1`) y Supabase lo **rechazó**: el usuario ya tiene **2 proyectos gratis activos**, que es el límite. Hay que elegir una opción:
+Hoy `/panel` **sigue guardando en el navegador** (`localStorage`), así que lo que edita un dueño no llega a la base de datos ni a `/c/{slug}`. Hay que:
 
-- **A. Usar el proyecto "Reservas"** (`uqqdbczgufodgrickqzj`) con las tablas en un esquema aparte, `cartas`. Sin costo.
-- **B. Pausar un proyecto gratis** que no se use y crear "Selupin Cartas".
-- **C. Pasar la organización al plan Pro de Supabase** (desde US$25/mes).
+- [ ] Cargar el negocio, las categorías, los platos y el combo desde Supabase en `/panel`.
+- [ ] Guardar cada cambio en Supabase. `Panel.tsx` ya separa `setNeg`, `setCat`, `setItem` y `setCats`.
+- [ ] Subir las fotos al bucket `cartas` (ya se reducen a WebP con `lib/fotos.ts`).
+- [ ] Agregar al panel los campos de **redes sociales** (`instagram`, `facebook`, `tiktok`, `web`) y mostrarlos en la carta.
+- [ ] Botón **Publicar / Despublicar**.
+- [ ] Que el QR y el enlace apunten a `/c/{slug}`.
+- [ ] Un dueño con varios negocios: elegir cuál editar. Hoy `/panel` busca uno solo.
 
-### 2. Login y una página por negocio (con Supabase)
+### 2. Más herramientas para el superadmin en `/admin`
 
-Plan de trabajo, una vez decidido el punto 1:
+- [ ] Abrir y editar la carta de cualquier negocio desde `/admin`.
+- [ ] Crear un negocio nuevo y asignarle dueño.
+- [ ] Pasar un negocio a otro dueño (por ejemplo, cuando Cecy tenga su cuenta).
+- [ ] Cambiar el rol de un usuario. La función `cambiar_rol()` ya existe en la base.
+- [ ] Cambiar el plan y activar o desactivar usuarios.
 
-1. **Tablas**, todas con RLS activado:
-   - `negocios`: id, `owner` (usuario), `slug` único, nombre, tipo, logo, portada, textos, WhatsApp, teléfono, dirección, ciudad, mapa, días, abre, cierra, domicilio, tiempo, pagos, plan, `publicado`, fechas.
-   - `categorias`: id, `negocio_id`, nombre, emoji, descripción, rol en el combo, orden.
-   - `platos`: id, `categoria_id`, nombre, descripción, precio, foto, etiqueta, activo, destacado, orden.
-   - `combos`: `negocio_id`, activo, descuento.
-2. **Reglas (RLS)**:
-   - Cada dueño lee y escribe **solo su negocio**.
-   - El público lee solo los negocios con `publicado = true`.
-3. **Fotos**: bucket de Storage `cartas`, con carpeta por negocio (`{negocio_id}/...`). Escribe solo el dueño y lee cualquiera. Se reduce y convierte a WebP en el navegador antes de subir (eso ya existe en `lib/fotos.ts`).
-4. **Login**: Supabase Auth con correo y contraseña, o enlace mágico. Usar `@supabase/ssr`, igual que la app Selupin.
-   - Rutas: `/registro`, `/ingresar` y `/panel` (protegida).
-   - Al registrarse se crea el negocio y se elige el `slug`, por ejemplo `la-esquina-burger`, validando que no esté repetido.
-5. **Página pública por negocio**: `app/c/[slug]/page.tsx`.
-   - Renderizada en el servidor (buena para Google y para compartir).
-   - Con metadatos y una imagen para compartir propias de cada negocio.
-   - Error 404 si el negocio no existe o no está publicado.
-6. **Panel**: cambiar `localStorage` por Supabase en `Panel.tsx`, manteniendo la misma interfaz. Ya está separada en `setNeg`, `setCat`, `setItem` y `setCats`.
-7. **QR y enlace**: que apunten a `/c/{slug}` y no a `localhost`.
-8. **Claves**: en `.env.local` solo van `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. **Nunca** la `service_role`.
-9. **Revisar seguridad** con los asesores de Supabase (`get_advisors`) después de crear las tablas.
+### 3. Datos de Cecy
 
-### 3. Después del login (cuando haya clientes)
+- [ ] **Precios** de todos los platos (hoy en $0).
+- [ ] Confirmar si es **un solo negocio o dos** (El Punto y El Rinconcito). Si es uno, unir las cartas.
+- [ ] Confirmar si la salchipapa "Tradicional" y la "Clásica" son platos distintos (hoy están como dos).
+- [ ] WhatsApp, dirección, horario, logo, fotos y redes de cada negocio.
+- [ ] Crear la cuenta de Cecy y pasarle sus negocios.
+- [ ] Publicar las cartas.
+
+### 4. Detalles de la carta pública
+
+- [ ] Sin horario cargado, muestra "Abierto de 12:00 a. m. a 12:00 a. m.". Ocultarlo si no hay horario.
+- [ ] El pedido (carrito) se comparte entre cartas porque usa la misma clave del navegador. Separarlo por negocio.
+- [ ] Sin portada propia, usa la foto de ejemplo. Poner un fondo neutro.
+- [ ] Imagen para compartir (Open Graph) propia de cada negocio.
+
+### 5. Seguridad
+
+- [ ] Cambiar la contraseña del superadmin desde la app (se compartió en el chat).
+- [ ] Revisar los asesores de Supabase (`get_advisors`) después de cada migración.
+
+### 6. Después (cuando haya clientes)
 
 - [ ] Hacer cumplir los límites de cada plan (por ejemplo, 30 platos en Básico).
-- [ ] Cobro de los planes (Wompi, Mercado Pago o similar) y la prueba de 14 días.
-- [ ] Publicar en un hosting (Vercel u otro) con dominio, por ejemplo `selupin.co`.
+- [ ] Cobro de planes (Wompi, Mercado Pago o similar) y prueba de 14 días.
+- [ ] Publicar en un hosting (Vercel) con dominio, por ejemplo `selupin.co`.
 - [ ] Varias sedes (plan Negocio) y QR por mesa.
-- [ ] Estadísticas de visitas de la carta.
+- [ ] Estadísticas de visitas.
 
-### 4. Datos de ejemplo que hay que cambiar
+### 7. Datos de relleno que hay que cambiar
 
-- WhatsApp `573000000000`, teléfono, dirección y ciudad: son de relleno (en `lib/datos.ts` y en la landing).
-- El correo y el WhatsApp de ventas de Selupin (`WHATSAPP_VENTAS`) son de relleno.
+- El WhatsApp de ventas de Selupin (`WHATSAPP_VENTAS`) y los datos de la carta de ejemplo en `lib/datos.ts`.
 - Los precios de los planes son una propuesta.
-- Las fotos de ejemplo son de Openverse (Creative Commons). Sirven para la demo, pero cada negocio debe subir las suyas. Los créditos están en `lib/creditos-fotos.json`.
-
-### 5. Seguridad en la app Selupin (otro proyecto)
-
-`~/Documentos/Selupin` usa **Next 16.4.3**, que tiene 7 avisos de seguridad de severidad moderada (`npm audit`). Se corrige subiendo a **16.4.6**, como ya se hizo en este proyecto. **No se ha tocado esa app**: falta que el usuario lo apruebe.
+- Las fotos de ejemplo son de Openverse (Creative Commons; créditos en `lib/creditos-fotos.json`).
 
 ---
 
 ## Cómo correr el proyecto
 
 ```bash
-cd ~/selupin-carta-next
+cd "/home/sys_tic/Documentos/Proyectos Emerson Mina/cartas"
 npm install
-npm run dev                  # desarrollo: http://localhost:3000
-npm run build && npx next start -p 3100   # producción local
+npm run dev -- -p 3000     # http://localhost:3000  (el 3001 lo usa Reservas Sintetica)
 ```
+
+Entrar como superadmin en `/ingresar`. Te lleva a `/admin`.

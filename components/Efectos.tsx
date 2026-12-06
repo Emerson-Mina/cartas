@@ -36,9 +36,13 @@ export default function Efectos({ preview = false }: { preview?: boolean }) {
     const io = new IntersectionObserver((entradas) => {
       entradas.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-revealed'); io.unobserve(e.target) } })
     }, { threshold: 0.01, rootMargin: '0px 0px -2% 0px' })
+    /* Marca propia de esta ejecución: si React repite el efecto (modo estricto en
+       desarrollo), el observador nuevo vuelve a tomar todos los elementos. */
+    const vistos = new WeakSet<Element>()
     const observar = () => {
-      document.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-revealed):not([data-obs])').forEach((el, i) => {
-        el.dataset.obs = '1'
+      document.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-revealed)').forEach((el, i) => {
+        if (vistos.has(el)) return
+        vistos.add(el)
         if (preview) { el.classList.add('is-revealed'); return }
         el.style.transitionDelay = (i % 4) * 70 + 'ms'
         io.observe(el)
